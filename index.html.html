@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Leaders Club</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0d; --panel:#141419; --panel-2:#1c1c23; --line:#26262e;
+    --gold:#f2b705; --gold-2:#8a6a00; --text:#f4f4f6; --muted:#8b8b96;
+    --danger:#ef4a4a; --blue:#2ea6ff; --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',system-ui,sans-serif; height:100%;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
+    background:radial-gradient(120% 60% at 50% -10%, #17131a 0%, var(--bg) 55%);
+    padding-bottom:86px;position:relative;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 6px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:18px;letter-spacing:.2px;}
+  .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--panel-2);
+    display:flex;align-items:center;justify-content:center;border:1px solid var(--line);
+    color:var(--muted);cursor:pointer;transition:.15s;}
+  .icon-btn:hover{color:var(--text);border-color:var(--gold-2);}
+  .topbar-actions{display:flex;gap:8px;}
+
+  .screen{display:none;padding:6px 18px 10px;}
+  .screen.active{display:block;}
+
+  /* PROFILE SCREEN */
+  .profile-card{background:var(--panel);border-radius:var(--radius);padding:22px 18px;
+    box-shadow:0 0 0 1px var(--line);text-align:center;margin-top:8px;}
+  .avatar-big{width:76px;height:76px;border-radius:50%;margin:0 auto 12px;
+    background:linear-gradient(135deg,var(--gold),var(--gold-2));display:flex;align-items:center;
+    justify-content:center;font-family:'Unbounded';font-weight:800;font-size:26px;color:#141419;
+    object-fit:cover;}
+  .profile-name{font-weight:700;font-size:17px;}
+  .profile-sub{color:var(--muted);font-size:12px;margin-top:2px;}
+  .points-big{font-family:'Unbounded',sans-serif;font-weight:800;font-size:38px;
+    margin:18px 0 4px;color:var(--gold);}
+  .points-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;}
+
+  .wheel-btn{display:inline-flex;align-items:center;gap:7px;margin-top:14px;background:var(--panel-2);
+    box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:9px 16px;font-size:13px;
+    font-weight:600;color:var(--text);cursor:pointer;transition:.15s;}
+  .wheel-btn:hover{box-shadow:inset 0 0 0 1px var(--gold-2);}
+  .wheel-ic{font-size:16px;}
+
+  .stat-row{display:flex;gap:10px;margin-top:16px;}
+  .stat-box{flex:1;background:var(--panel-2);border-radius:14px;padding:14px 10px;text-align:center;
+    box-shadow:inset 0 0 0 1px var(--line);}
+  .stat-num{font-family:'Unbounded',sans-serif;font-weight:700;font-size:18px;}
+  .stat-lbl{color:var(--muted);font-size:11px;margin-top:3px;}
+
+  .link-row{display:flex;gap:10px;margin-top:10px;}
+  .link-btn{flex:1;background:var(--panel);border-radius:16px;padding:14px 8px;text-align:center;
+    box-shadow:0 0 0 1px var(--line);font-size:12px;font-weight:600;color:var(--text);cursor:pointer;
+    transition:.15s;}
+  .link-btn:hover{box-shadow:0 0 0 1px var(--gold-2);}
+  .link-btn.empty{color:var(--muted);cursor:default;}
+  .link-ic{font-size:22px;margin-bottom:6px;}
+
+  /* LEADERS SCREEN */
+  .board{background:var(--panel);border-radius:var(--radius);padding:6px 8px 10px;
+    box-shadow:0 0 0 1px var(--line);margin-top:8px;}
+  .board-head{display:flex;justify-content:space-between;padding:14px 12px 8px;
+    font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .rows{max-height:60vh;overflow-y:auto;}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;}
+  .rank{width:26px;text-align:center;font-family:'Unbounded',sans-serif;font-weight:700;
+    font-size:14px;color:var(--muted);flex:0 0 26px;}
+  .rank.top1{color:#ffd23f;} .rank.top2{color:#d9d9de;} .rank.top3{color:#d68a4c;}
+  .avatar{width:34px;height:34px;border-radius:50%;flex:0 0 34px;
+    background:linear-gradient(135deg,#3a3a44,#1c1c23);display:flex;align-items:center;
+    justify-content:center;font-size:14px;font-weight:700;color:var(--muted);}
+  .who{flex:1;min-width:0;}
+  .name{font-weight:600;font-size:15px;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .score{font-size:12px;color:var(--muted);margin-top:1px;}
+  .go-btn{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel-2);display:flex;align-items:center;justify-content:center;
+    color:var(--gold);cursor:pointer;transition:.15s;text-decoration:none;}
+  .go-btn:hover{background:var(--gold);color:#141419;border-color:var(--gold);}
+  .empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:14px;}
+
+  /* REFERRAL SCREEN */
+  .ref-hero{text-align:center;padding:16px 6px 4px;}
+  .ref-emoji{width:96px;height:96px;border-radius:50%;margin:0 auto 16px;
+    background:radial-gradient(circle at 35% 30%, #4fc9ff, #0a7fd6 70%);
+    display:flex;align-items:center;justify-content:center;font-size:44px;}
+  .ref-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:20px;line-height:1.25;}
+  .ref-desc{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5;padding:0 6px;}
+  .ref-desc b{color:var(--text);}
+  .ref-link-box{display:flex;gap:8px;margin-top:18px;}
+  .btn-blue{flex:1;background:var(--blue);color:#fff;border:none;border-radius:16px;
+    padding:14px;font-weight:700;font-size:14px;cursor:pointer;}
+  .icon-square{width:52px;height:52px;border-radius:16px;background:var(--panel-2);
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+    color:var(--gold);cursor:pointer;flex:0 0 52px;}
+  .ref-stats{display:flex;gap:10px;margin-top:16px;}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:calc(100% - 24px);
+    max-width:456px;background:rgba(20,20,25,.92);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:24px;display:flex;justify-content:space-around;
+    padding:9px 4px;z-index:30;}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);
+    font-size:10px;cursor:pointer;padding:4px 10px;border-radius:14px;transition:.15s;position:relative;}
+  .nav-item .ic{font-size:19px;}
+  .nav-item.active{color:var(--gold);}
+  .nav-badge{position:absolute;top:-2px;right:2px;background:var(--gold);color:#141419;
+    font-size:9px;font-weight:800;border-radius:8px;padding:1px 5px;}
+
+  .footer{text-align:center;color:var(--muted);font-size:12px;padding:16px 18px 6px;}
+
+  .fab{position:fixed;right:calc(50% - 240px + 18px);bottom:104px;width:52px;height:52px;
+    border-radius:50%;background:var(--gold);color:#141419;border:none;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(242,183,5,.35);
+    cursor:pointer;z-index:20;font-size:22px;}
+  .fab[hidden]{display:none;}
+  @media (max-width:520px){.fab{right:18px;}}
+
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);
+    display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .sheet-backdrop.show{display:flex;}
+  .sheet{width:100%;max-width:480px;background:var(--panel);border-radius:22px 22px 0 0;
+    padding:18px 18px 26px;max-height:86vh;overflow-y:auto;animation:up .2s ease;}
+  @keyframes up{from{transform:translateY(16px);opacity:0} to{transform:translateY(0);opacity:1}}
+  .sheet h3{font-family:'Unbounded',sans-serif;margin:2px 0 16px;font-size:17px;}
+  .sheet-grab{width:36px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 14px;}
+
+  .admin-tabs{display:flex;gap:6px;margin-bottom:14px;}
+  .admin-tab{flex:1;text-align:center;padding:9px 0;border-radius:12px;font-size:13px;font-weight:600;
+    color:var(--muted);cursor:pointer;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);}
+  .admin-tab.active{color:#141419;background:var(--gold);}
+  .admin-pane{display:none;} .admin-pane.active{display:block;}
+
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;}
+  input[type=text],input[type=url],input[type=password],input[type=number],textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit;resize:vertical;}
+  input:focus,textarea:focus{border-color:var(--gold-2);}
+
+  .btn{width:100%;padding:12px;border-radius:14px;border:none;font-weight:700;
+    font-size:14px;cursor:pointer;margin-top:14px;}
+  .btn-gold{background:var(--gold);color:#141419;}
+  .btn-ghost{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line);}
+  .btn-danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px rgba(239,74,74,.4);}
+
+  .entry-card{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+    padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+  .entry-card .who2{flex:1;min-width:0;}
+  .entry-card .n{font-weight:600;font-size:14px;}
+  .entry-card .u{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .entry-card input[type=number]{width:88px;padding:8px;}
+  .mini-btn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .mini-btn:hover{color:var(--text);}
+  .row-actions{display:flex;gap:6px;}
+
+  .badge-admin{position:fixed;top:14px;left:50%;transform:translateX(-208px);
+    background:var(--gold);color:#141419;font-size:11px;font-weight:700;padding:4px 9px;
+    border-radius:20px;z-index:40;}
+  @media (max-width:520px){.badge-admin{left:14px;transform:none;}}
+
+  .toast{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;opacity:0;
+    transition:opacity .2s;pointer-events:none;text-align:center;max-width:80%;}
+  .toast.show{opacity:1;}
+  .hint{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold),var(--gold-2));display:flex;align-items:center;justify-content:center;font-family:'Unbounded';font-weight:800;color:#141419;font-size:13px;">L</div>
+      <div class="brand-name" id="clubName">Leaders Club</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn" id="adminBtn" title="Админ">⚙</div>
+      <div class="icon-btn" id="closeBtn" title="Закрыть">✕</div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-card">
+      <div class="avatar-big" id="profAvatar">?</div>
+      <div class="profile-name" id="profName">—</div>
+      <div class="profile-sub" id="profJoined">—</div>
+      <div class="wheel-btn" id="wheelsBtn"><span class="wheel-ic">🎡</span>Доступные колёса</div>
+      <div class="points-big" id="profPoints">0</div>
+      <div class="points-label">Очков</div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-num" id="profInvited">0</div><div class="stat-lbl">Приглашено</div></div>
+        <div class="stat-box"><div class="stat-num" id="profEarned">0</div><div class="stat-lbl">От рефералов</div></div>
+      </div>
+    </div>
+    <div class="link-row">
+      <div class="link-btn" id="chatBtn"><div class="link-ic">💬</div>Чат</div>
+      <div class="link-btn" id="channelBtn"><div class="link-ic">📢</div>Наш канал</div>
+    </div>
+  </div>
+
+  <!-- LEADERS -->
+  <div class="screen" id="screen-leaders">
+    <div class="board">
+      <div class="board-head"><span>Участник</span><span>Переход</span></div>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+
+  <!-- REFERRAL -->
+  <div class="screen" id="screen-ref">
+    <div class="ref-hero">
+      <div class="ref-emoji">🤝</div>
+      <div class="ref-title">Зови друзей, фарми поинты!</div>
+      <div class="ref-desc" id="refDesc">Приглашай друзей и получай бонус очков за каждого!</div>
+    </div>
+    <div class="ref-link-box">
+      <button class="btn-blue" id="shareBtn" style="margin:0;">Поделиться в Telegram</button>
+      <div class="icon-square" id="copyBtn" title="Скопировать ссылку">⧉</div>
+    </div>
+    <div class="ref-stats">
+      <div class="stat-box"><div class="stat-num" id="refInvited">0</div><div class="stat-lbl">Приглашено</div></div>
+      <div class="stat-box"><div class="stat-num" id="refEarned">0</div><div class="stat-lbl">От рефов</div></div>
+    </div>
+    <div class="hint" id="refHint"></div>
+  </div>
+
+  <div class="footer">@leaders_club_bot</div>
+</div>
+
+<button class="fab" id="fab" hidden title="Добавить участника лидерборда">+</button>
+<div class="badge-admin" id="adminBadge" style="display:none;">Режим админа</div>
+<div class="toast" id="toast"></div>
+
+<div class="bottom-nav">
+  <div class="nav-item active" data-screen="profile"><div class="ic" id="navIcon-profile">👑</div><span id="navLabel-profile">Профиль</span></div>
+  <div class="nav-item" data-screen="leaders"><div class="ic" id="navIcon-leaders">💠</div><span id="navLabel-leaders">Лидеры</span></div>
+  <div class="nav-item" data-screen="ref"><div class="ic" id="navIcon-ref">📣</div><span id="navLabel-ref">Пригласить</span></div>
+  <div class="nav-item" data-screen="quests"><div class="ic" id="navIcon-quests">📋</div><span id="navLabel-quests">Квесты</span></div>
+</div>
+
+<!-- Wheels list sheet -->
+<div class="sheet-backdrop" id="wheelsBackdrop">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3>Доступные колёса</h3>
+    <div class="rows" id="wheelsRows" style="max-height:70vh;"></div>
+    <button class="btn btn-ghost" id="wheelsClose">Закрыть</button>
+  </div>
+</div>
+
+<!-- Admin login sheet -->
+<div class="sheet-backdrop" id="loginBackdrop">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3>Вход для администратора</h3>
+    <label>Пароль</label>
+    <input type="password" id="pwInput" placeholder="Введите пароль">
+    <button class="btn btn-gold" id="pwSubmit">Войти</button>
+    <button class="btn btn-ghost" id="pwCancel">Отмена</button>
+  </div>
+</div>
+
+<!-- Admin panel sheet -->
+<div class="sheet-backdrop" id="adminBackdrop">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3>Панель администратора</h3>
+
+    <div class="admin-tabs">
+      <div class="admin-tab active" data-pane="settings">Настройки</div>
+      <div class="admin-tab" data-pane="leaders">Лидеры</div>
+      <div class="admin-tab" data-pane="wheels">Колёса</div>
+      <div class="admin-tab" data-pane="users">Пользователи</div>
+      <div class="admin-tab" data-pane="broadcast">Рассылка</div>
+    </div>
+
+    <div class="admin-pane active" id="pane-settings">
+      <label>Название клуба (заголовок)</label>
+      <input type="text" id="clubNameInput" placeholder="Leaders Club">
+      <label>Username бота (без @, для реф. ссылок)</label>
+      <input type="text" id="botUsernameInput" placeholder="leaders_club_bot">
+      <label>Бонус очков за приглашённого друга</label>
+      <input type="number" id="bonusInput" placeholder="1000">
+      <label>Ссылка на кнопку «Чат»</label>
+      <input type="url" id="chatUrlInput" placeholder="https://t.me/...">
+      <label>Ссылка на кнопку «Наш канал»</label>
+      <input type="url" id="channelUrlInput" placeholder="https://t.me/...">
+      <label>Названия и иконки вкладок внизу</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="navIconProfileInput" placeholder="👑" style="width:52px;text-align:center;flex:0 0 52px;">
+        <input type="text" id="navProfileInput" placeholder="Профиль">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input type="text" id="navIconLeadersInput" placeholder="💠" style="width:52px;text-align:center;flex:0 0 52px;">
+        <input type="text" id="navLeadersInput" placeholder="Лидеры">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input type="text" id="navIconRefInput" placeholder="📣" style="width:52px;text-align:center;flex:0 0 52px;">
+        <input type="text" id="navRefInput" placeholder="Пригласить">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input type="text" id="navIconQuestsInput" placeholder="📋" style="width:52px;text-align:center;flex:0 0 52px;">
+        <input type="text" id="navQuestsInput" placeholder="Квесты">
+      </div>
+      <div class="hint">В поле иконки можно вставить любой эмодзи (например 🔥, ⭐, 🎯) — просто скопируй его откуда угодно и вставь.</div>
+      <button class="btn btn-gold" id="saveSettingsBtn">Сохранить настройки</button>
+    </div>
+
+    <div class="admin-pane" id="pane-leaders">
+      <div id="entriesList" style="margin-top:4px;"></div>
+      <button class="btn btn-ghost" id="addEntryBtn">+ Добавить участника</button>
+    </div>
+
+    <div class="admin-pane" id="pane-wheels">
+      <div id="wheelsList" style="margin-top:4px;"></div>
+      <button class="btn btn-ghost" id="addWheelBtn">+ Добавить колесо</button>
+    </div>
+
+    <div class="admin-pane" id="pane-users">
+      <div id="usersList" style="margin-top:4px;"></div>
+      <div class="hint">Здесь появляются профили всех, кто открыл приложение. Очки можно менять вручную.</div>
+    </div>
+
+    <div class="admin-pane" id="pane-broadcast">
+      <label>Текст сообщения</label>
+      <textarea id="broadcastText" rows="5" placeholder="Например: Стартовал новый ивент, заходите за бонусом!"></textarea>
+      <div class="hint" id="broadcastCount">Получателей: 0</div>
+      <button class="btn btn-ghost" id="copyRecipientsBtn">Скопировать ID получателей</button>
+      <button class="btn btn-gold" id="downloadScriptBtn">Скачать скрипт рассылки (Python)</button>
+      <div class="hint">
+        Сама HTML-страница не может безопасно отправлять сообщения — для этого нужен токен бота,
+        а его нельзя хранить в коде страницы (его увидит любой пользователь). Нажми «Скачать скрипт» —
+        получишь готовый Python-файл с этим текстом и списком получателей. Впиши в него свой токен бота
+        (от @BotFather) и один раз запусти на своём компьютере — командой <code>python broadcast.py</code>.
+        Работают только те, кто открывал бота именно внутри Telegram (гостевые ID из браузера не в счёт).
+      </div>
+    </div>
+
+    <button class="btn btn-danger" id="logoutBtn">Выйти из режима админа</button>
+  </div>
+</div>
+
+<!-- Add/edit entry sheet -->
+<div class="sheet-backdrop" id="entryBackdrop">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3 id="entryTitle">Участник</h3>
+    <label>Имя / название</label>
+    <input type="text" id="entryName" placeholder="@username или имя">
+    <label>Ссылка на сайт</label>
+    <input type="url" id="entryUrl" placeholder="https://example.com">
+    <div id="entryScoreRow">
+      <label>Очки (необязательно)</label>
+      <input type="number" id="entryScore" placeholder="0">
+    </div>
+    <button class="btn btn-gold" id="entrySave">Сохранить</button>
+    <button class="btn btn-ghost" id="entryCancel">Отмена</button>
+  </div>
+</div>
+
+<script>
+/* ====== CONFIG ====== */
+const OWNER_TELEGRAM_ID = 5971658371; // впиши свой Telegram id (число) — из @userinfobot
+const ADMIN_PASSWORD = "1101"; // запасной пароль вне Telegram — смени его!
+
+// Адрес твоего бэкенда после деплоя, например "https://my-club-backend.onrender.com".
+// Пока пусто — приложение работает в демо-режиме на встроенном хранилище (только
+// внутри превью Claude). После деплоя backend'а впиши сюда его адрес БЕЗ слэша в конце.
+const BACKEND_URL = "https://savitskii777pavelsource--3a6c94109e1e11f199ec1607ee4eb77e.web.val.run";
+
+const storageAPI = {
+  async get(key, shared){
+    if(BACKEND_URL){
+      const r = await fetch(`${BACKEND_URL}/api/storage/${encodeURIComponent(key)}?shared=${shared?1:0}`);
+      if(r.status === 404) return null;
+      if(!r.ok) throw new Error('storage get failed');
+      return r.json();
+    }
+    return window.storage.get(key, shared);
+  },
+  async set(key, value, shared){
+    if(BACKEND_URL){
+      const r = await fetch(`${BACKEND_URL}/api/storage/${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ value, shared: !!shared })
+      });
+      if(!r.ok) throw new Error('storage set failed');
+      return r.json();
+    }
+    return window.storage.set(key, value, shared);
+  }
+};
+
+const STORAGE_KEY = "leaders-club-data";
+let isAdmin = false;
+let data = { clubName: "Leaders Club", botUsername: "", bonusPerInvite: 1000, chatUrl: "", channelUrl: "", entries: [], wheels: [],
+  navLabels: { profile:"Профиль", leaders:"Лидеры", ref:"Пригласить", quests:"Квесты" },
+  navIcons: { profile:"👑", leaders:"💠", ref:"📣", quests:"📋" } };
+let editingTarget = 'entries'; // 'entries' | 'wheels'
+let editingId = null;
+let profile = null;
+let allUsers = [];
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ====== SHARED CLUB DATA ====== */
+async function loadClubData(){
+  try{
+    const res = await storageAPI.get(STORAGE_KEY, true);
+    if(res && res.value){
+      data = Object.assign({clubName:"Leaders Club", botUsername:"", bonusPerInvite:1000, chatUrl:"", channelUrl:"", entries:[], wheels:[],
+        navLabels:{profile:"Профиль", leaders:"Лидеры", ref:"Пригласить", quests:"Квесты"},
+        navIcons:{profile:"👑", leaders:"💠", ref:"📣", quests:"📋"}}, JSON.parse(res.value));
+      data.navLabels = Object.assign({profile:"Профиль", leaders:"Лидеры", ref:"Пригласить", quests:"Квесты"}, data.navLabels||{});
+      data.navIcons = Object.assign({profile:"👑", leaders:"💠", ref:"📣", quests:"📋"}, data.navIcons||{});
+    } else {
+      data = { clubName:"Leaders Club", botUsername:"", bonusPerInvite:1000, chatUrl:"", channelUrl:"", wheels:[],
+        navLabels:{profile:"Профиль", leaders:"Лидеры", ref:"Пригласить", quests:"Квесты"},
+        navIcons:{profile:"👑", leaders:"💠", ref:"📣", quests:"📋"},
+        entries:[{ id: uid(), name:"Anthropic", url:"https://www.anthropic.com", score:1000 }] };
+      await saveClubData();
+    }
+    if(!data.entries || !data.entries.length){
+      data.entries = [{ id: uid(), name:"Anthropic", url:"https://www.anthropic.com", score:1000 }];
+      await saveClubData();
+    }
+  }catch(e){ console.error(e); }
+}
+async function saveClubData(){
+  try{ await storageAPI.set(STORAGE_KEY, JSON.stringify(data), true); }
+  catch(e){ console.error(e); toast("Не удалось сохранить"); }
+}
+
+function renderLeaders(){
+  document.getElementById('clubName').textContent = data.clubName || "Leaders Club";
+  applyNavLabels();
+  const rows = document.getElementById('rows');
+  rows.innerHTML = "";
+  if(!data.entries.length){ rows.innerHTML = '<div class="empty">Список пока пуст</div>'; return; }
+  const sorted = [...data.entries].sort((a,b)=> (b.score||0) - (a.score||0));
+  sorted.forEach((e, idx) => {
+    const rank = idx+1;
+    const rankClass = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="rank ${rankClass}">${rank}</div>
+      <div class="avatar">${(e.name||'?').replace('@','').slice(0,1).toUpperCase()}</div>
+      <div class="who">
+        <div class="name">${escapeHtml(e.name||'—')}</div>
+        <div class="score">${e.score!=null && e.score!=='' ? Number(e.score).toLocaleString('ru-RU') : '&nbsp;'}</div>
+      </div>
+      <a class="go-btn" href="${e.url?escapeHtml(e.url):'#'}" target="_blank" rel="noopener" title="Перейти">↗</a>`;
+    rows.appendChild(row);
+  });
+}
+
+function renderWheelsSheet(){
+  const rows = document.getElementById('wheelsRows');
+  rows.innerHTML = '';
+  if(!data.wheels || !data.wheels.length){ rows.innerHTML = '<div class="empty">Пока нет доступных колёс</div>'; return; }
+  data.wheels.forEach((w) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="avatar">🎡</div>
+      <div class="who"><div class="name">${escapeHtml(w.name||'—')}</div></div>
+      <a class="go-btn" href="${w.url?escapeHtml(w.url):'#'}" target="_blank" rel="noopener" title="Перейти">↗</a>`;
+    rows.appendChild(row);
+  });
+}
+document.getElementById('wheelsBtn').onclick = () => { renderWheelsSheet(); show('wheelsBackdrop'); };
+document.getElementById('wheelsClose').onclick = () => hide('wheelsBackdrop');
+
+function applyNavLabels(){
+  const nl = data.navLabels || {};
+  const ni = data.navIcons || {};
+  document.getElementById('navLabel-profile').textContent = nl.profile || 'Профиль';
+  document.getElementById('navLabel-leaders').textContent = nl.leaders || 'Лидеры';
+  document.getElementById('navLabel-ref').textContent = nl.ref || 'Пригласить';
+  document.getElementById('navLabel-quests').textContent = nl.quests || 'Квесты';
+  document.getElementById('navIcon-profile').textContent = ni.profile || '👑';
+  document.getElementById('navIcon-leaders').textContent = ni.leaders || '💠';
+  document.getElementById('navIcon-ref').textContent = ni.ref || '📣';
+  document.getElementById('navIcon-quests').textContent = ni.quests || '📋';
+}
+
+/* ====== USER PROFILE / REFERRALS ====== */
+function tgUser(){ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null; }
+
+async function getUserId(){
+  const u = tgUser();
+  if(u && u.id) return 'tg_' + u.id;
+  // Вне Telegram (тестирование в браузере): на реальном хостинге используем
+  // localStorage браузера, в демо-режиме (превью Claude) — общее хранилище.
+  if(BACKEND_URL){
+    let id = localStorage.getItem('lc-guest-id');
+    if(!id){ id = 'guest_' + uid(); localStorage.setItem('lc-guest-id', id); }
+    return id;
+  }
+  try{
+    const res = await storageAPI.get('local-user-id', false);
+    if(res && res.value) return res.value;
+  }catch(e){}
+  const id = 'guest_' + uid();
+  try{ await storageAPI.set('local-user-id', id, false); }catch(e){}
+  return id;
+}
+
+function displayName(){
+  const u = tgUser();
+  if(u) return (u.first_name||'') + (u.last_name ? ' '+u.last_name : '') || (u.username ? '@'+u.username : 'Игрок');
+  return 'Игрок';
+}
+
+async function addToIndex(id){
+  try{
+    const res = await storageAPI.get('profile-ids', true).catch(()=>null);
+    let ids = res && res.value ? JSON.parse(res.value) : [];
+    if(!ids.includes(id)){ ids.push(id); await storageAPI.set('profile-ids', JSON.stringify(ids), true); }
+  }catch(e){ console.error(e); }
+}
+
+async function getProfile(id){
+  try{
+    const res = await storageAPI.get('profile:'+id, true);
+    return res && res.value ? JSON.parse(res.value) : null;
+  }catch(e){ return null; }
+}
+async function saveProfile(p){
+  try{ await storageAPI.set('profile:'+p.id, JSON.stringify(p), true); }
+  catch(e){ console.error(e); }
+}
+
+async function ensureProfile(){
+  const id = await getUserId();
+  let p = await getProfile(id);
+  let isNew = false;
+  if(!p){
+    p = { id, name: displayName(), points:0, invited:0, earnedFromRefs:0, referredBy:null, joinedAt: Date.now() };
+    isNew = true;
+    await saveProfile(p);
+    await addToIndex(id);
+  } else {
+    p.name = displayName();
+  }
+  profile = p;
+
+  if(isNew && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param){
+    const sp = tg.initDataUnsafe.start_param;
+    if(sp.startsWith('ref_')){
+      const refId = sp.slice(4);
+      if(refId && refId !== id){
+        const refP = await getProfile(refId);
+        if(refP){
+          refP.points = (refP.points||0) + (data.bonusPerInvite||0);
+          refP.invited = (refP.invited||0) + 1;
+          refP.earnedFromRefs = (refP.earnedFromRefs||0) + (data.bonusPerInvite||0);
+          await saveProfile(refP);
+          profile.referredBy = refId;
+          await saveProfile(profile);
+          toast('Начислен бонус пригласившему!');
+        }
+      }
+    }
+  }
+  await saveProfile(profile);
+}
+
+function renderProfile(){
+  const u = tgUser();
+  const av = document.getElementById('profAvatar');
+  if(u && u.photo_url){ av.innerHTML = `<img src="${u.photo_url}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`; }
+  else { av.textContent = (profile.name||'?').slice(0,1).toUpperCase(); }
+  document.getElementById('profName').textContent = profile.name;
+  document.getElementById('profJoined').textContent = 'В клубе с ' + new Date(profile.joinedAt).toLocaleDateString('ru-RU');
+  document.getElementById('profPoints').textContent = (profile.points||0).toLocaleString('ru-RU');
+  document.getElementById('profInvited').textContent = profile.invited||0;
+  document.getElementById('profEarned').textContent = (profile.earnedFromRefs||0).toLocaleString('ru-RU');
+  setupLinkBtn('chatBtn', data.chatUrl);
+  setupLinkBtn('channelBtn', data.channelUrl);
+}
+
+function setupLinkBtn(id, url){
+  const btn = document.getElementById(id);
+  if(url){
+    btn.classList.remove('empty');
+    btn.onclick = () => { if(tg && url.includes('t.me')) tg.openTelegramLink(url); else window.open(url, '_blank'); };
+  } else {
+    btn.classList.add('empty');
+    btn.onclick = () => toast('Ссылка ещё не настроена в админке');
+  }
+}
+
+function renderReferral(){
+  document.getElementById('refDesc').innerHTML =
+    `Приглашай друзей и получай <b>+${(data.bonusPerInvite||0).toLocaleString('ru-RU')}</b> очков за каждого, кто присоединится по твоей ссылке!`;
+  document.getElementById('refInvited').textContent = profile.invited||0;
+  document.getElementById('refEarned').textContent = (profile.earnedFromRefs||0).toLocaleString('ru-RU');
+  const link = getRefLink();
+  document.getElementById('refHint').textContent = data.botUsername
+    ? 'Твоя ссылка: ' + link
+    : 'Администратор ещё не указал username бота — ссылка появится позже.';
+}
+
+function getRefLink(){
+  if(!data.botUsername || !profile) return '';
+  return `https://t.me/${data.botUsername}?startapp=ref_${profile.id}`;
+}
+
+document.getElementById('shareBtn').onclick = () => {
+  const link = getRefLink();
+  if(!link){ toast('Ссылка ещё не настроена'); return; }
+  const text = encodeURIComponent('Присоединяйся к ' + (data.clubName||'клубу') + '!');
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+  if(tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, '_blank');
+};
+document.getElementById('copyBtn').onclick = async () => {
+  const link = getRefLink();
+  if(!link){ toast('Ссылка ещё не настроена'); return; }
+  try{ await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); }
+  catch(e){ toast(link); }
+};
+
+/* ====== NAVIGATION ====== */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.onclick = () => {
+    const s = item.dataset.screen;
+    if(s === 'quests'){ toast('Квесты скоро появятся'); return; }
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.screen').forEach(sc=>sc.classList.remove('active'));
+    document.getElementById('screen-'+s).classList.add('active');
+    document.getElementById('fab').hidden = !(isAdmin && s==='leaders');
+  };
+});
+
+/* ====== ADMIN ====== */
+function checkOwnerAuto(){
+  const u = tgUser();
+  if(u && OWNER_TELEGRAM_ID && u.id === OWNER_TELEGRAM_ID){ enterAdmin(); }
+}
+function enterAdmin(){
+  isAdmin = true;
+  document.getElementById('adminBadge').style.display = 'block';
+  const active = document.querySelector('.nav-item.active').dataset.screen;
+  document.getElementById('fab').hidden = !(active === 'leaders');
+}
+function exitAdmin(){
+  isAdmin = false;
+  document.getElementById('fab').hidden = true;
+  document.getElementById('adminBadge').style.display = 'none';
+  hide('adminBackdrop');
+}
+function show(id){ document.getElementById(id).classList.add('show'); }
+function hide(id){ document.getElementById(id).classList.remove('show'); }
+
+document.getElementById('adminBtn').onclick = () => {
+  if(isAdmin) openAdminPanel();
+  else { show('loginBackdrop'); document.getElementById('pwInput').focus(); }
+};
+document.getElementById('closeBtn').onclick = () => { if(tg) tg.close(); else toast("Закрытие доступно внутри Telegram"); };
+document.getElementById('pwCancel').onclick = () => hide('loginBackdrop');
+document.getElementById('pwSubmit').onclick = () => {
+  const val = document.getElementById('pwInput').value;
+  if(val === ADMIN_PASSWORD){
+    document.getElementById('pwInput').value = '';
+    hide('loginBackdrop'); enterAdmin(); openAdminPanel();
+  } else toast("Неверный пароль");
+};
+document.getElementById('logoutBtn').onclick = exitAdmin;
+
+document.querySelectorAll('.admin-tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.admin-pane').forEach(p=>p.classList.remove('active'));
+    document.getElementById('pane-'+t.dataset.pane).classList.add('active');
+    if(t.dataset.pane === 'users') renderUsersList();
+    if(t.dataset.pane === 'wheels') renderWheelsList();
+    if(t.dataset.pane === 'broadcast') renderBroadcastPane();
+  };
+});
+
+function openAdminPanel(){
+  document.getElementById('clubNameInput').value = data.clubName || '';
+  document.getElementById('botUsernameInput').value = data.botUsername || '';
+  document.getElementById('bonusInput').value = data.bonusPerInvite || 0;
+  document.getElementById('chatUrlInput').value = data.chatUrl || '';
+  document.getElementById('channelUrlInput').value = data.channelUrl || '';
+  document.getElementById('navProfileInput').value = data.navLabels.profile || '';
+  document.getElementById('navLeadersInput').value = data.navLabels.leaders || '';
+  document.getElementById('navRefInput').value = data.navLabels.ref || '';
+  document.getElementById('navQuestsInput').value = data.navLabels.quests || '';
+  document.getElementById('navIconProfileInput').value = data.navIcons.profile || '';
+  document.getElementById('navIconLeadersInput').value = data.navIcons.leaders || '';
+  document.getElementById('navIconRefInput').value = data.navIcons.ref || '';
+  document.getElementById('navIconQuestsInput').value = data.navIcons.quests || '';
+  renderEntriesList();
+  renderWheelsList();
+  show('adminBackdrop');
+}
+
+document.getElementById('saveSettingsBtn').onclick = async () => {
+  data.clubName = document.getElementById('clubNameInput').value.trim() || 'Leaders Club';
+  data.botUsername = document.getElementById('botUsernameInput').value.trim().replace('@','');
+  data.bonusPerInvite = Number(document.getElementById('bonusInput').value) || 0;
+  data.chatUrl = document.getElementById('chatUrlInput').value.trim();
+  data.channelUrl = document.getElementById('channelUrlInput').value.trim();
+  data.navLabels = {
+    profile: document.getElementById('navProfileInput').value.trim() || 'Профиль',
+    leaders: document.getElementById('navLeadersInput').value.trim() || 'Лидеры',
+    ref: document.getElementById('navRefInput').value.trim() || 'Пригласить',
+    quests: document.getElementById('navQuestsInput').value.trim() || 'Квесты'
+  };
+  data.navIcons = {
+    profile: document.getElementById('navIconProfileInput').value.trim() || '👑',
+    leaders: document.getElementById('navIconLeadersInput').value.trim() || '💠',
+    ref: document.getElementById('navIconRefInput').value.trim() || '📣',
+    quests: document.getElementById('navIconQuestsInput').value.trim() || '📋'
+  };
+  await saveClubData();
+  renderLeaders(); renderReferral(); renderProfile();
+  toast("Настройки сохранены");
+};
+
+function renderEntriesList(){
+  const list = document.getElementById('entriesList');
+  list.innerHTML = '';
+  data.entries.forEach(e => {
+    const card = document.createElement('div');
+    card.className = 'entry-card';
+    card.innerHTML = `
+      <div class="who2"><div class="n">${escapeHtml(e.name||'—')}</div><div class="u">${escapeHtml(e.url||'')}</div></div>
+      <div class="row-actions">
+        <button class="mini-btn" data-act="edit" data-id="${e.id}">✎</button>
+        <button class="mini-btn" data-act="del" data-id="${e.id}">🗑</button>
+      </div>`;
+    list.appendChild(card);
+  });
+  list.querySelectorAll('[data-act="edit"]').forEach(b => b.onclick = () => openEntrySheet(b.dataset.id));
+  list.querySelectorAll('[data-act="del"]').forEach(b => b.onclick = async () => {
+    data.entries = data.entries.filter(x => x.id !== b.dataset.id);
+    await saveClubData(); renderEntriesList(); renderLeaders();
+  });
+}
+document.getElementById('addEntryBtn').onclick = () => openEntrySheet(null, 'entries');
+function openEntrySheet(id, target){
+  editingId = id;
+  editingTarget = target || 'entries';
+  const list = data[editingTarget];
+  const e = id ? list.find(x=>x.id===id) : null;
+  const isWheel = editingTarget === 'wheels';
+  document.getElementById('entryTitle').textContent = (id ? 'Изменить ' : 'Новое ') + (isWheel ? 'колесо' : (id?'участника':'участник'));
+  document.getElementById('entryName').placeholder = isWheel ? 'Название колеса' : '@username или имя';
+  document.getElementById('entryScoreRow').style.display = isWheel ? 'none' : 'block';
+  document.getElementById('entryName').value = e ? e.name : '';
+  document.getElementById('entryUrl').value = e ? e.url : '';
+  document.getElementById('entryScore').value = e && e.score!=null ? e.score : '';
+  show('entryBackdrop');
+}
+document.getElementById('entryCancel').onclick = () => hide('entryBackdrop');
+document.getElementById('entrySave').onclick = async () => {
+  const name = document.getElementById('entryName').value.trim();
+  const url = document.getElementById('entryUrl').value.trim();
+  const score = document.getElementById('entryScore').value;
+  if(!name){ toast("Введите название"); return; }
+  const list = data[editingTarget];
+  if(editingId){
+    const e = list.find(x=>x.id===editingId);
+    e.name = name; e.url = url; if(editingTarget==='entries') e.score = score === '' ? null : Number(score);
+  } else {
+    const obj = { id: uid(), name, url };
+    if(editingTarget==='entries') obj.score = score === '' ? null : Number(score);
+    list.push(obj);
+  }
+  await saveClubData();
+  hide('entryBackdrop');
+  if(editingTarget==='entries'){ renderEntriesList(); renderLeaders(); }
+  else { renderWheelsList(); }
+};
+document.getElementById('fab').onclick = () => openEntrySheet(null, 'entries');
+
+function renderWheelsList(){
+  const list = document.getElementById('wheelsList');
+  list.innerHTML = '';
+  (data.wheels||[]).forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'entry-card';
+    card.innerHTML = `
+      <div class="who2"><div class="n">${escapeHtml(w.name||'—')}</div><div class="u">${escapeHtml(w.url||'')}</div></div>
+      <div class="row-actions">
+        <button class="mini-btn" data-act="edit" data-id="${w.id}">✎</button>
+        <button class="mini-btn" data-act="del" data-id="${w.id}">🗑</button>
+      </div>`;
+    list.appendChild(card);
+  });
+  list.querySelectorAll('[data-act="edit"]').forEach(b => b.onclick = () => openEntrySheet(b.dataset.id, 'wheels'));
+  list.querySelectorAll('[data-act="del"]').forEach(b => b.onclick = async () => {
+    data.wheels = data.wheels.filter(x => x.id !== b.dataset.id);
+    await saveClubData(); renderWheelsList();
+  });
+}
+document.getElementById('addWheelBtn').onclick = () => openEntrySheet(null, 'wheels');
+
+async function renderUsersList(){
+  const list = document.getElementById('usersList');
+  list.innerHTML = '<div class="hint">Загрузка...</div>';
+  try{
+    const idxRes = await storageAPI.get('profile-ids', true).catch(()=>null);
+    const ids = idxRes && idxRes.value ? JSON.parse(idxRes.value) : [];
+    const profiles = [];
+    for(const id of ids){ const p = await getProfile(id); if(p) profiles.push(p); }
+    profiles.sort((a,b)=>(b.points||0)-(a.points||0));
+    allUsers = profiles;
+    list.innerHTML = '';
+    if(!profiles.length){ list.innerHTML = '<div class="hint">Пока никто не запускал бота.</div>'; return; }
+    profiles.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'entry-card';
+      card.innerHTML = `
+        <div class="who2"><div class="n">${escapeHtml(p.name||'Игрок')}</div>
+          <div class="u">приглашено: ${p.invited||0}</div></div>
+        <input type="number" data-id="${p.id}" value="${p.points||0}">`;
+      list.appendChild(card);
+    });
+    list.querySelectorAll('input[type=number]').forEach(inp => {
+      inp.onchange = async () => {
+        const p = allUsers.find(x=>x.id===inp.dataset.id);
+        p.points = Number(inp.value)||0;
+        await saveProfile(p);
+        toast('Очки обновлены');
+        if(profile && profile.id === p.id){ profile.points = p.points; renderProfile(); }
+      };
+    });
+  }catch(e){ console.error(e); list.innerHTML = '<div class="hint">Ошибка загрузки.</div>'; }
+}
+
+async function getRealTelegramIds(){
+  const idxRes = await storageAPI.get('profile-ids', true).catch(()=>null);
+  const ids = idxRes && idxRes.value ? JSON.parse(idxRes.value) : [];
+  return ids.filter(id => id.startsWith('tg_')).map(id => id.slice(3));
+}
+
+async function renderBroadcastPane(){
+  const chatIds = await getRealTelegramIds();
+  document.getElementById('broadcastCount').textContent = 'Получателей: ' + chatIds.length +
+    (chatIds.length ? '' : ' (пока никто не открывал бота из Telegram)');
+}
+
+document.getElementById('copyRecipientsBtn').onclick = async () => {
+  const chatIds = await getRealTelegramIds();
+  if(!chatIds.length){ toast('Пока нет получателей'); return; }
+  try{ await navigator.clipboard.writeText(JSON.stringify(chatIds)); toast('ID получателей скопированы'); }
+  catch(e){ toast('Не удалось скопировать'); }
+};
+
+document.getElementById('downloadScriptBtn').onclick = async () => {
+  const chatIds = await getRealTelegramIds();
+  const text = document.getElementById('broadcastText').value.trim();
+  if(!text){ toast('Введите текст сообщения'); return; }
+  if(!chatIds.length){ toast('Пока нет получателей'); return; }
+  const py = `# broadcast.py
+# Рассылка сообщения всем, кто запускал бота через Telegram.
+# 1) pip install requests
+# 2) впиши свой токен бота ниже (получить у @BotFather)
+# 3) запусти: python broadcast.py
+
+import time
+import requests
+
+BOT_TOKEN = "ВСТАВЬ_СЮДА_ТОКЕН_БОТА"
+MESSAGE = ${JSON.stringify(text)}
+CHAT_IDS = ${JSON.stringify(chatIds.map(Number))}
+
+url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+
+sent, failed = 0, 0
+for chat_id in CHAT_IDS:
+    try:
+        r = requests.post(url, json={"chat_id": chat_id, "text": MESSAGE})
+        if r.ok:
+            sent += 1
+        else:
+            failed += 1
+            print(f"Ошибка для {chat_id}: {r.text}")
+    except Exception as ex:
+        failed += 1
+        print(f"Ошибка для {chat_id}: {ex}")
+    time.sleep(0.05)  # чтобы не упереться в лимиты Telegram
+
+print(f"Готово. Отправлено: {sent}, не удалось: {failed}")
+`;
+  const blob = new Blob([py], {type:'text/plain'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'broadcast.py';
+  link.click();
+  toast('Скрипт скачан');
+};
+
+/* ====== INIT ====== */
+(async function init(){
+  await loadClubData();
+  await ensureProfile();
+  applyNavLabels();
+  renderLeaders();
+  renderProfile();
+  renderReferral();
+  checkOwnerAuto();
+})();
+</script>
+</body>
+</html>
